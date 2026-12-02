@@ -1,0 +1,8 @@
+{
+  "appId": "com.gift.facemark",
+  "appName": "GIFT FACEMARK",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}
