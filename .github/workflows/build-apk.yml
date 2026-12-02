@@ -1,3 +1,4 @@
+
 name: Build GIFT FACEMARK APK
 
 on:
@@ -22,12 +23,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
-      - name: Setup Java
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '21'
+
+      - name: Verify Java
+        run: java -version
 
       - name: Install dependencies
         run: npm install
@@ -37,14 +42,14 @@ jobs:
           if [ -f scripts/download-models.mjs ]; then
             node scripts/download-models.mjs
           else
-            echo "Model downloader is missing"
+            echo "ERROR: Model downloader is missing"
             exit 1
           fi
 
       - name: Build web application
         run: npm run build
 
-      - name: Setup Android platform
+      - name: Add and sync Android
         run: |
           if [ ! -d android ]; then
             npx cap add android
@@ -55,15 +60,17 @@ jobs:
         run: |
           if [ -f scripts/patch-android.mjs ]; then
             node scripts/patch-android.mjs
+          else
+            echo "Android patch script not found; continuing"
           fi
 
-      - name: Build APK
+      - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload GIFT FACEMARK APK
         uses: actions/upload-artifact@v4
         with:
           name: GIFT-FACEMARK-debug-apk
