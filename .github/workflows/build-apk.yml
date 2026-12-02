@@ -1,0 +1,71 @@
+name: Build GIFT FACEMARK APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Download face recognition models
+        run: |
+          if [ -f scripts/download-models.mjs ]; then
+            node scripts/download-models.mjs
+          else
+            echo "Model downloader is missing"
+            exit 1
+          fi
+
+      - name: Build web application
+        run: npm run build
+
+      - name: Setup Android platform
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configure Android application
+        run: |
+          if [ -f scripts/patch-android.mjs ]; then
+            node scripts/patch-android.mjs
+          fi
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GIFT-FACEMARK-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
